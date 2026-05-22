@@ -384,38 +384,14 @@
     margin-bottom: 20px;
 }
 
-.mock-qr-code {
-    width: 130px;
-    height: 130px;
+.pix-qr-image {
+    width: 180px;
+    height: 180px;
+    object-fit: contain;
     background: white;
-    padding: 12px;
-    border-radius: 8px;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: space-between;
-    justify-content: space-between;
-    position: relative;
-}
-
-.qr-line {
-    background: #000;
-}
-
-.qr-line.line-1 { width: 45px; height: 45px; border: 8px solid #000; background: transparent; }
-.qr-line.line-2 { width: 45px; height: 45px; border: 8px solid #000; background: transparent; }
-.qr-line.line-3 { width: 45px; height: 45px; border: 8px solid #000; background: transparent; }
-
-.qr-logo {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: #32bcad;
-    color: white;
-    font-weight: 800;
-    font-size: 0.75rem;
-    padding: 3px 6px;
-    border-radius: 4px;
+    padding: 10px;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
 
 .pix-copiar-container, .boleto-codigo-container {

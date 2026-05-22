@@ -4,16 +4,34 @@ include('conexao.php');
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
-// Se já estiver logado, redireciona para a home
+// Se já estiver logado, redireciona para o local adequado
 if (isset($_SESSION['usuario_id'])) {
-    header("Location: index.php");
+    if (isset($_SESSION['usuario_tipo']) && in_array($_SESSION['usuario_tipo'], ['admin', 'barbeiro'])) {
+        header("Location: painel.php");
+    } else {
+        header("Location: index.php");
+    }
     exit;
 }
 $erro_login = "";
 $sucesso_cadastro = "";
 $erro_cadastro = "";
+$aviso_mensagem = "";
+
+// Verificar se há redirecionamento com aviso
+if (isset($_GET['aviso'])) {
+    if ($_GET['aviso'] === 'agendamento') {
+        $aviso_mensagem = "📅 Para realizar um agendamento rápido, você precisa de uma conta primeiro! Cadastre-se abaixo em segundos.";
+    } elseif ($_GET['aviso'] === 'plano') {
+        $aviso_mensagem = "✨ Para assinar um de nossos planos de benefícios exclusivos, você precisa criar uma conta primeiro!";
+    }
+}
+
 // Guardar abas ativas
 $aba_ativa = "login";
+if (isset($_GET['aba']) && $_GET['aba'] === 'cadastro') {
+    $aba_ativa = "cadastro";
+}
 // Processar formulários
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // LOGIN
@@ -24,7 +42,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if (empty($email) || empty($senha)) {
             $erro_login = "Por favor, preencha todos os campos!";
         } else {
-            $stmt = $conn->prepare("SELECT id, nome, senha FROM usuarios WHERE email = ?");
+            $stmt = $conn->prepare("SELECT id, nome, senha, tipo FROM usuarios WHERE email = ?");
             $stmt->bind_param("s", $email);
             $stmt->execute();
             $result = $stmt->get_result();
@@ -34,7 +52,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 if (password_verify($senha, $usuario['senha'])) {
                     $_SESSION['usuario_id'] = $usuario['id'];
                     $_SESSION['usuario_nome'] = $usuario['nome'];
-                    header("Location: index.php");
+                    $_SESSION['usuario_tipo'] = $usuario['tipo'];
+                    
+                    if (in_array($usuario['tipo'], ['admin', 'barbeiro'])) {
+                        header("Location: painel.php");
+                    } else {
+                        header("Location: index.php");
+                    }
                     exit;
                 } else {
                     $erro_login = "E-mail ou senha incorretos!";
@@ -88,8 +112,15 @@ include('header.php');
 ?>
 <section class="secao-interna auth-section">
     <div class="auth-container">
+        <!-- Aviso de Redirecionamento -->
+        <?php if (!empty($aviso_mensagem)): ?>
+            <div class="auth-alerta aviso" style="margin-bottom: 25px; background: rgba(204, 164, 59, 0.12); border: 1px solid rgba(204, 164, 59, 0.5); color: #e5c060; padding: 15px; border-radius: 8px; font-size: 0.95rem; text-align: center; font-weight: 500; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);">
+                <?php echo $aviso_mensagem; ?>
+            </div>
+        <?php endif; ?>
+
         <!-- Alternadores de Abas -->
-        <div class="auth-tabs">
+        <div class="auth-tabs <?php echo ($aba_ativa == 'cadastro') ? 'cadastro-active' : ''; ?>">
             <button type="button" id="tab-btn-login" class="tab-btn <?php echo ($aba_ativa == 'login') ? 'active' : ''; ?>">Login</button>
             <button type="button" id="tab-btn-cadastro" class="tab-btn <?php echo ($aba_ativa == 'cadastro') ? 'active' : ''; ?>">Cadastro</button>
         </div>
@@ -154,17 +185,59 @@ include('header.php');
         const btnCadastro = document.getElementById('tab-btn-cadastro');
         const formLogin = document.getElementById('auth-form-login');
         const formCadastro = document.getElementById('auth-form-cadastro');
+        const container = document.querySelector('.auth-container');
+        const tabsContainer = document.querySelector('.auth-tabs');
+
+        function switchTab(showForm, hideForm, activateBtn, deactivateBtn, activeClass) {
+            if (showForm.classList.contains('active')) return;
+
+            // Mede a altura atual com precisão decimal
+            const prevRect = container.getBoundingClientRect();
+            const prevHeight = prevRect.height;
+            
+            // Fixa a altura do contêiner antes de alterar o estado dos elementos
+            container.style.height = `${prevHeight}px`;
+
+            // Alterna os botões e abas ativos
+            deactivateBtn.classList.remove('active');
+            activateBtn.classList.add('active');
+
+            if (activeClass === 'cadastro') {
+                tabsContainer.classList.add('cadastro-active');
+            } else {
+                tabsContainer.classList.remove('cadastro-active');
+            }
+
+            // Alterna o formulário visível
+            hideForm.classList.remove('active');
+            showForm.classList.add('active');
+
+            // Força o reflow para aplicar as alterações de layout
+            void container.offsetHeight;
+
+            // Mede temporariamente a nova altura necessária
+            container.style.height = 'auto';
+            const newHeight = container.getBoundingClientRect().height;
+
+            // Restaura para a altura original
+            container.style.height = `${prevHeight}px`;
+
+            // Força novo reflow e define a nova altura para a animação do CSS acontecer
+            void container.offsetHeight;
+            container.style.height = `${newHeight}px`;
+
+            // Remove a propriedade height após a animação de transição acabar para manter a responsividade
+            setTimeout(() => {
+                container.style.height = '';
+            }, 500); // Deve bater com o tempo de 0.5s definido no CSS
+        }
+
         btnLogin.addEventListener('click', function() {
-            btnLogin.classList.add('active');
-            btnCadastro.classList.remove('active');
-            formLogin.classList.add('active');
-            formCadastro.classList.remove('active');
+            switchTab(formLogin, formCadastro, btnLogin, btnCadastro, 'login');
         });
+
         btnCadastro.addEventListener('click', function() {
-            btnCadastro.classList.add('active');
-            btnLogin.classList.remove('active');
-            formCadastro.classList.add('active');
-            formLogin.classList.remove('active');
+            switchTab(formCadastro, formLogin, btnCadastro, btnLogin, 'cadastro');
         });
     });
 </script>

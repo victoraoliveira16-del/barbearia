@@ -16,6 +16,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['criar_assinatura'])) 
     $metodo = $_POST['metodo'] ?? '';
     $usuario_id = isset($_SESSION['usuario_id']) ? $_SESSION['usuario_id'] : null;
     
+    if (!$usuario_id) {
+        echo json_encode(["status" => "erro", "mensagem" => "Você precisa criar uma conta antes de assinar um plano!"]);
+        exit;
+    }
+    
     if (empty($nome) || empty($plano)) {
         echo json_encode(["status" => "erro", "mensagem" => "Nome e Plano são obrigatórios!"]);
         exit;
@@ -193,12 +198,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['criar_assinatura'])) 
                     <h4>Pagamento via Pix</h4>
                     <p class="pix-instruction">Escaneie o QR Code abaixo ou copie a chave Pix para realizar o pagamento instantâneo em sua conta bancária.</p>
                     <div class="pix-qr-container">
-                        <div class="mock-qr-code">
-                            <div class="qr-line line-1"></div>
-                            <div class="qr-line line-2"></div>
-                            <div class="qr-line line-3"></div>
-                            <div class="qr-logo">PIX</div>
-                        </div>
+                        <img src="galeria/qrcode-pix.png" alt="QR Code Pix para pagamento" class="pix-qr-image">
                     </div>
                     <div class="pix-copiar-container">
                         <input type="text" readonly value="00020101021226870014br.gov.bcb.pix2565pix.barberstyle.com.br/assinaturas" id="pix-key-input">
@@ -285,9 +285,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['criar_assinatura'])) 
         let planoAtual = "";
         let precoAtual = "";
 
+        const isLogged = <?php echo isset($_SESSION['usuario_id']) ? 'true' : 'false'; ?>;
+
         // Abrir Modal e Popular Informações
         btnsAssinar.forEach(btn => {
             btn.addEventListener('click', function() {
+                if (!isLogged) {
+                    window.location.href = "login.php?aba=cadastro&aviso=plano";
+                    return;
+                }
+
                 planoAtual = this.getAttribute('data-plano');
                 precoAtual = this.getAttribute('data-preco');
                 
